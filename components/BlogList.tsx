@@ -247,7 +247,7 @@ export const BlogList: React.FC<BlogListProps> = ({ selectedPostId, onSelectPost
             <p className="text-base text-gray-600 dark:text-gray-400 leading-relaxed">{selectedPost.summary}</p>
           </header>
 
-          <div className="space-y-6 text-base leading-relaxed text-gray-800 dark:text-gray-300">
+          <div className="space-y-6 text-sm leading-relaxed text-gray-800 dark:text-gray-300">
             {selectedPost.content.map((paragraph, idx) => renderContentBlock(paragraph, idx))}
           </div>
 
