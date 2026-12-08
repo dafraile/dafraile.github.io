@@ -19,11 +19,44 @@ const formatDate = (isoDate: string): string => {
   }).format(date);
 };
 
-const renderInlineContent = (text: string) => {
-  const tokenPattern = /(`[^`]+`|https?:\/\/[^\s]+)/g;
+const linkClassName =
+  'underline decoration-gray-400 underline-offset-4 hover:text-black dark:hover:text-white';
+
+// Inline markdown: `code`, [label](url), **bold**, *italic* and bare URLs.
+const renderInlineContent = (text: string): React.ReactNode[] => {
+  const tokenPattern =
+    /(`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/|#)[^)\s]*\)|\*\*[^*]+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*|https?:\/\/[^\s]+)/g;
   const segments = text.split(tokenPattern);
 
   return segments.map((segment, idx) => {
+    const markdownLink = segment.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (markdownLink) {
+      const [, label, href] = markdownLink;
+      const external = /^https?:\/\//.test(href);
+      return (
+        <a
+          key={`${href}-${idx}`}
+          href={href}
+          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          className={linkClassName}
+        >
+          {renderInlineContent(label)}
+        </a>
+      );
+    }
+
+    if (segment.startsWith('**') && segment.endsWith('**') && segment.length > 4) {
+      return (
+        <strong key={`bold-${idx}`} className="font-semibold text-black dark:text-white">
+          {renderInlineContent(segment.slice(2, -2))}
+        </strong>
+      );
+    }
+
+    if (segment.startsWith('*') && segment.endsWith('*') && segment.length > 2) {
+      return <em key={`em-${idx}`}>{renderInlineContent(segment.slice(1, -1))}</em>;
+    }
+
     if (segment.startsWith('http://') || segment.startsWith('https://')) {
       return (
         <a
@@ -31,7 +64,7 @@ const renderInlineContent = (text: string) => {
           href={segment}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline decoration-gray-400 underline-offset-4 hover:text-black dark:hover:text-white"
+          className={linkClassName}
         >
           {segment}
         </a>
@@ -110,8 +143,24 @@ const renderContentBlock = (block: string, idx: number) => {
     );
   }
 
+  const headingMatch = trimmed.includes('\n') ? null : trimmed.match(/^(#{1,6})\s+(.+)$/);
+  if (headingMatch) {
+    const [, hashes, headingText] = headingMatch;
+    return hashes.length <= 2 ? (
+      <h2 key={idx} className="pt-6 text-2xl md:text-3xl font-sans font-bold leading-tight tracking-tight text-black dark:text-white">
+        {renderInlineContent(headingText)}
+      </h2>
+    ) : (
+      <h3 key={idx} className="pt-2 text-xl md:text-2xl font-sans font-bold leading-tight tracking-tight text-black dark:text-white">
+        {renderInlineContent(headingText)}
+      </h3>
+    );
+  }
+
   const table = parseTableBlock(trimmed);
   if (table) {
+    // Tables of short values stay on one line per row; a table holding long text wraps.
+    const wraps = table.rows.some((row) => row.some((cell) => cell.length > 60));
     return (
       <div
         key={idx}
@@ -136,7 +185,11 @@ const renderContentBlock = (block: string, idx: number) => {
                 {row.map((cell, cellIdx) => (
                   <td
                     key={`${idx}-row-${rowIdx}-cell-${cellIdx}`}
-                    className="px-4 py-3 align-top whitespace-nowrap"
+                    className={
+                      wraps
+                        ? `px-3 md:px-4 py-3 align-top ${cellIdx === 0 ? 'min-w-[7rem] md:min-w-[13rem]' : ''}`
+                        : 'px-4 py-3 align-top whitespace-nowrap'
+                    }
                   >
                     {renderInlineContent(cell)}
                   </td>

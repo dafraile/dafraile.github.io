@@ -94,8 +94,15 @@ def is_table_block(block: str) -> bool:
     return all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator_cells)
 
 
+def is_heading_block(block: str) -> bool:
+    stripped = block.strip()
+    return "\n" not in stripped and bool(re.match(r"#{1,6}\s+\S", stripped))
+
+
 def normalize_content_block(block: str) -> str:
     stripped = block.strip()
+    if is_heading_block(stripped):
+        return re.sub(r"\s+", " ", stripped)
     if is_image_block(stripped) or is_list_block(stripped) or is_table_block(stripped):
         return "\n".join(line.rstrip() for line in stripped.splitlines())
     return normalize_paragraph(stripped)

@@ -44,6 +44,10 @@ First paragraph.
 Second paragraph.
 ```
 
+The body supports paragraphs, `## Headings` and `### Subheadings`, `[links](https://example.com)` and bare URLs,
+`**bold**`, `*italic*`, inline code, `- ` lists, tables, and images on their own line
+(`![Caption shown under the image](/posts/your-post/figure.png)`, with the file under `public/`).
+
 ## Now section (mini-posts)
 
 Short updates about papers, public repos and side projects live in
